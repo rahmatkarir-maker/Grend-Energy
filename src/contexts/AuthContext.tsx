@@ -12,6 +12,7 @@ interface AuthContextType {
   isAdmin: boolean
   isCustomer: boolean
   isStaff: boolean
+  loginAsDemo: (role: 'admin' | 'customer') => void
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
 }
@@ -21,8 +22,34 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
-  const [profile, setProfile] = useState<Profile | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(() => {
+    const saved = localStorage.getItem('demo_profile')
+    return saved ? JSON.parse(saved) : null
+  })
   const [isLoading, setIsLoading] = useState(true)
+
+  const loginAsDemo = (demoRole: 'admin' | 'customer') => {
+    const mockProfile: Profile = {
+      id: demoRole === 'admin' ? 'demo-admin-id' : 'demo-customer-id',
+      role: demoRole === 'admin' ? 'super_admin' : 'customer',
+      full_name: demoRole === 'admin' ? 'Super Administrator' : 'Pelanggan Green Energy',
+      email: demoRole === 'admin' ? 'admin@greenenergy.id' : 'pelanggan@gmail.com',
+      phone: '085352479910',
+      avatar_url: null,
+      is_active: true,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }
+    const mockUser: any = {
+      id: mockProfile.id,
+      email: mockProfile.email,
+      user_metadata: { full_name: mockProfile.full_name },
+    }
+    setProfile(mockProfile)
+    setUser(mockUser)
+    localStorage.setItem('demo_profile', JSON.stringify(mockProfile))
+    localStorage.setItem('demo_user', JSON.stringify(mockUser))
+  }
 
   const fetchProfile = async (userId: string) => {
     try {
@@ -35,7 +62,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!error && data) {
         setProfile(data as Profile)
       } else {
-        // Fallback default customer profile if profiles table not populated yet
         setProfile({
           id: userId,
           role: 'customer',
@@ -54,7 +80,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   useEffect(() => {
-    // Initial active session check
+    const savedDemoUser = localStorage.getItem('demo_user')
+    if (savedDemoUser) {
+      setUser(JSON.parse(savedDemoUser))
+      setIsLoading(false)
+      return
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session)
       setUser(session?.user ?? null)
@@ -64,7 +96,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsLoading(false)
     })
 
-    // Listen to auth changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -72,7 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(session?.user ?? null)
       if (session?.user) {
         fetchProfile(session.user.id)
-      } else {
+      } else if (!localStorage.getItem('demo_user')) {
         setProfile(null)
       }
       setIsLoading(false)
@@ -84,6 +115,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const signOut = async () => {
+    localStorage.removeItem('demo_profile')
+    localStorage.removeItem('demo_user')
     await supabase.auth.signOut()
     setUser(null)
     setSession(null)
@@ -112,6 +145,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAdmin,
         isCustomer,
         isStaff,
+        loginAsDemo,
         signOut,
         refreshProfile,
       }}

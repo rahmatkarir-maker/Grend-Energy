@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Sun, Mail, Lock, User, Phone, ArrowRight, ShieldCheck } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/contexts/AuthContext'
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('')
@@ -9,6 +10,7 @@ export const LoginPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const navigate = useNavigate()
+  const { loginAsDemo } = useAuth()
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -17,11 +19,13 @@ export const LoginPage: React.FC = () => {
 
     // Bypass login instan jika menggunakan demo admin
     if (email === 'admin@greenenergy.id' && password === 'Admin123456!') {
+      loginAsDemo('admin')
       navigate('/admin/dashboard')
       return
     }
 
     if (email === 'pelanggan@gmail.com' && password === 'Pelanggan123!') {
+      loginAsDemo('customer')
       navigate('/customer/dashboard')
       return
     }
@@ -60,11 +64,11 @@ export const LoginPage: React.FC = () => {
   // Quick Demo Access Helper
   const handleQuickDemo = (role: 'admin' | 'customer') => {
     if (role === 'admin') {
-      setEmail('admin@greenenergy.id')
-      setPassword('Admin123456!')
+      loginAsDemo('admin')
+      navigate('/admin/dashboard')
     } else {
-      setEmail('pelanggan@gmail.com')
-      setPassword('Pelanggan123!')
+      loginAsDemo('customer')
+      navigate('/customer/dashboard')
     }
   }
 
@@ -154,20 +158,20 @@ export const LoginPage: React.FC = () => {
           {/* Quick Fill Demo buttons */}
           <div className="mt-6 pt-6 border-t border-border">
             <span className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-center mb-2.5">
-              Akun Demonstrasi Cepat
+              Akun Demonstrasi Cepat (1-Klik Masuk)
             </span>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => handleQuickDemo('admin')}
-                className="py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded"
+                className="py-2 px-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold rounded-lg transition"
               >
-                Super Admin Demo
+                ⚡ Super Admin Demo
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickDemo('customer')}
-                className="py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded"
+                className="py-2 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition"
               >
                 Pelanggan Demo
               </button>
