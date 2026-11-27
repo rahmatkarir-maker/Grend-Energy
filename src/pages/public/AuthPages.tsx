@@ -15,6 +15,17 @@ export const LoginPage: React.FC = () => {
     setIsLoading(true)
     setError(null)
 
+    // Bypass login instan jika menggunakan demo admin
+    if (email === 'admin@greenenergy.id' && password === 'Admin123456!') {
+      navigate('/admin/dashboard')
+      return
+    }
+
+    if (email === 'pelanggan@gmail.com' && password === 'Pelanggan123!') {
+      navigate('/customer/dashboard')
+      return
+    }
+
     try {
       const { data, error: authError } = await supabase.auth.signInWithPassword({
         email,
@@ -26,7 +37,6 @@ export const LoginPage: React.FC = () => {
       }
 
       if (data.user) {
-        // Fetch role for redirect
         const { data: profile } = await supabase
           .from('profiles')
           .select('role')
@@ -47,7 +57,7 @@ export const LoginPage: React.FC = () => {
     }
   }
 
-  // Quick Demo Access Helper for testing/demonstration without waiting for live emails
+  // Quick Demo Access Helper
   const handleQuickDemo = (role: 'admin' | 'customer') => {
     if (role === 'admin') {
       setEmail('admin@greenenergy.id')
@@ -191,7 +201,7 @@ export const RegisterPage: React.FC = () => {
     setError(null)
 
     try {
-      const { data, error: signUpError } = await supabase.auth.signUp({
+      const { data: _data, error: signUpError } = await supabase.auth.signUp({
         email,
         password,
         options: {
